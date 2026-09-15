@@ -130,7 +130,7 @@ larger frozen fixtures in `payload.test.ts` and `payload-v2.test.ts`.
 
 ## Supported chains
 
-All six chains resolve through `app.safe.global` (verified against the Safe
+All seven chains resolve through `app.safe.global` (verified against the Safe
 config API, `safe-config.safe.global/api/v1/chains/`):
 
 | chain     | chainId | shortName   | native symbol |
@@ -141,9 +141,11 @@ config API, `safe-config.safe.global/api/v1/chains/`):
 | base      | 8453    | `base`      | ETH            |
 | bnb       | 56      | `bnb`       | BNB            |
 | robinhood | 4663    | `robinhood` | ETH            |
+| arc       | 5042    | `arc`       | USDC           |
 
 Note the native symbols that don't match the obvious guess: Arbitrum reports
-`AETH`, not `ETH`; Gnosis reports `XDAI`. These come from Safe's own config,
+`AETH`, not `ETH`; Gnosis reports `XDAI`; Arc's native gas token is USDC,
+reported with 18 decimals rather than the 6 of the usual USDC ERC-20. These come from Safe's own config,
 not this app — inside the iframe the app always defers to
 `sdk.safe.getChainInfo()` and only falls back to the table above when opened
 outside Safe.
