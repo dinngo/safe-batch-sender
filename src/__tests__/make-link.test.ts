@@ -122,6 +122,29 @@ describe('tools/make-link.mjs (Node compatibility smoke test)', () => {
     expect(result.stdout).toBe('')
   })
 
+  // v2's encoder enforces the format's own limits at generation time; v1's encoder
+  // enforces nothing, and the v1 decoder has no label cap either. So switching the
+  // default tightened what a label may be — worth pinning, since it is the one way
+  // this change can reject input that used to work.
+  it('rejects an over-length label on the default format, which --format v1 accepts', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'make-link-test-'))
+    const rowsPath = join(dir, 'rows.json')
+    writeFileSync(rowsPath, JSON.stringify([[A1, '1000000000000000']]))
+    const args = ['tools/make-link.mjs', '--chain', 'robinhood', '--safe', SAFE, '--label', 'x'.repeat(65), rowsPath]
+
+    const onDefault = spawnSync(process.execPath, args, { encoding: 'utf8', cwd: process.cwd() })
+    expect(onDefault.status).not.toBe(0)
+    expect(onDefault.stderr).toMatch(/Label is 65 bytes, which exceeds the limit of 64/)
+    expect(onDefault.stdout).toBe('')
+
+    const onV1 = spawnSync(process.execPath, [...args.slice(0, 1), '--format', 'v1', ...args.slice(1)], {
+      encoding: 'utf8',
+      cwd: process.cwd(),
+    })
+    expect(onV1.status).toBe(0)
+    expect(onV1.stdout.trim()).toMatch(/^https:\/\/app\.safe\.global\/apps\/open\?/)
+  })
+
   it('rejects a runtime 3-tuple as unsupported ERC-20 input', () => {
     const result = runWithRows([["0x2701232ab142dfF035245dBcaA08e316Bf5d1B14", '5000000000000000000', '0x6B175474E89094C44Da98b954EedeAC495271d0F']])
     expect(result.status).not.toBe(0)
@@ -140,9 +163,12 @@ describe('tools/make-link.mjs (Node compatibility smoke test)', () => {
     expect(result.stdout).toBe('')
   })
 
-  // --safe is validated for both formats. The v1 encoder itself does not validate
-  // (it JSON.stringifies whatever it gets), so without the CLI check the default
-  // format would print a link built around a placeholder and fail only in the app.
+  // --safe is validated for both formats, but for different reasons. Under v2 the
+  // encoder would reject a bad address on its own; under v1 it would not (it
+  // JSON.stringifies whatever it gets), so there the CLI check is the only thing
+  // between a placeholder and a link that fails only in the app. Both paths are
+  // covered: the parametrized cases below run on the default (v2), and the v1 case
+  // that follows them is what actually pins the CLI-side guard.
   it.each([
     { name: 'a placeholder', safe: '0xYourSafe...' },
     { name: 'a bad EIP-55 checksum', safe: '0x2701232AB142dfF035245dBcaA08e316Bf5d1B14' },
@@ -154,6 +180,20 @@ describe('tools/make-link.mjs (Node compatibility smoke test)', () => {
     const result = spawnSync(
       process.execPath,
       ['tools/make-link.mjs', '--chain', 'eth', '--safe', safe, '--label', 'x', rowsPath],
+      { encoding: 'utf8', cwd: process.cwd() },
+    )
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toMatch(/--safe is not a valid address/)
+    expect(result.stdout).toBe('')
+  })
+
+  it('rejects a bad --safe on --format v1, where the CLI check is the only guard', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'make-link-test-'))
+    const rowsPath = join(dir, 'rows.json')
+    writeFileSync(rowsPath, JSON.stringify([[A1, '1000000000000000']]))
+    const result = spawnSync(
+      process.execPath,
+      ['tools/make-link.mjs', '--chain', 'eth', '--safe', '0xYourSafe...', '--format', 'v1', '--label', 'x', rowsPath],
       { encoding: 'utf8', cwd: process.cwd() },
     )
     expect(result.status).not.toBe(0)
@@ -189,13 +229,14 @@ describe('tools/make-link.mjs (Node compatibility smoke test)', () => {
     ])
     writeFileSync(rowsPath, JSON.stringify(rows))
 
-    expect(() =>
-      execFileSync(
-        process.execPath,
-        ['tools/make-link.mjs', '--chain', 'robinhood', '--safe', SAFE, '--format', 'v1', '--label', 'x'.repeat(64), rowsPath],
-        { encoding: 'utf8', cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] },
-      ),
-    ).toThrow()
+    const result = spawnSync(
+      process.execPath,
+      ['tools/make-link.mjs', '--chain', 'robinhood', '--safe', SAFE, '--format', 'v1', '--label', 'x'.repeat(64), rowsPath],
+      { encoding: 'utf8', cwd: process.cwd() },
+    )
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('exceeds the 3000-char limit')
+    expect(result.stdout).toBe('')
   })
 
   it('rejects a v2 format-maximum link that exceeds the carrier link limit', () => {

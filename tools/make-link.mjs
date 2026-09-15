@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds a Safe batch-send deep link from a JSON file of [to, amountWei] rows.
-// Reuses the same encoder the app decodes with — no second implementation of the
-// wire format to drift out of sync.
+// Reuses the same encoders the app decodes with — no second implementation of
+// either wire format to drift out of sync.
 //
 // Usage:
 //   node tools/make-link.mjs --chain <chain> --safe <0xSafe> --label "..." rows.json
