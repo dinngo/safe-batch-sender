@@ -15,7 +15,8 @@ can drive it.
    ```
 
    where `appUrl` is `https://dinngo.github.io/safe-batch-sender/#<payload>` and
-   `<payload>` is base64url-encoded JSON in the URL **fragment** (not a query
+   `<payload>` is the base64url-encoded batch — v2's binary encoding by default,
+   v1's JSON for older links, both described below — in the URL **fragment** (not a query
    param on *this* URL — GitHub Pages never sees it, and Safe's manifest loader
    keeps the full fragment on the iframe's `src` even though it strips it
    before fetching `manifest.json`). This does **not** mean the payload never
@@ -259,6 +260,24 @@ node tools/make-link.mjs --chain robinhood --safe 0xYourSafe... --label "batch l
 # rows.json: [["0xRecipient...", "500000000000000"], ...]
 ```
 
+**The default format is v2**, and `--format v1` opts back into the JSON format.
+v2 is the default for two reasons: its links are far shorter, and its encoder
+validates its input. The v1 encoder is a bare `JSON.stringify` — it checks
+nothing, so a rows.json written as `[{"to": ..., "amountWei": ...}]` instead of
+`[[to, amountWei]]` used to produce an ordinary-looking link that failed only
+once its recipient opened it in Safe. Under v2 that fails at generation time
+with `txs[0] must be a [to, amountWei] tuple`. Nothing about the decoder
+changed — the app has always rejected a malformed payload rather than
+misreading it — and v1 links already handed out keep working.
+
+The flip side: v2's encoder also enforces the wire format's own size limits at
+generation time, which v1 never did on either end. A `--label` over
+`MAX_LABEL_BYTES` (64 bytes) is the case you will actually hit — it used to
+produce a working link, and now exits with `Label is 65 bytes, which exceeds
+the limit of 64`. The same applies to an amount over 32 bytes or a chainId over
+8 bytes. Shorten the label; `--format v1` is a way around it, but it only moves
+the problem to whoever opens the link.
+
 `--chain` and `--safe` are both required — the tool has no default Safe, and
 `0xYourSafe...` above is a placeholder the tool will reject: `--safe` is validated
 with the wire format's own address rule for **both** formats, so a placeholder or a
@@ -270,8 +289,8 @@ URL at 3000 characters. That is a property of the consumer, not of the wire form
 which is why it lives in the tool rather than in `src/payload.ts`; change it there
 if your carrier allows more.
 
-This imports the same `encodePayload` the app decodes with, so there is only one
-encoder implementation in this repo. A generator written outside it — in another
+This imports the same encoders the app decodes with, so there is only one
+implementation of each format in this repo. A generator written outside it — in another
 language or runtime — is necessarily a second implementation of the wire format,
 and has to move with it; see the frozen fixtures in `src/__tests__/` for what such
 an implementation is checked against.
