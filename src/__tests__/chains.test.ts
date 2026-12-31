@@ -12,10 +12,11 @@ const EXPECTED = {
   '56': { shortName: 'bnb', nativeSymbol: 'BNB', nativeDecimals: 18 },
   '4663': { shortName: 'robinhood', nativeSymbol: 'ETH', nativeDecimals: 18 },
   '5042': { shortName: 'arc', nativeSymbol: 'USDC', nativeDecimals: 18 },
+  '57073': { shortName: 'ink', nativeSymbol: 'ETH', nativeDecimals: 18 },
 } as const
 
 describe('CHAINS', () => {
-  it('covers exactly the seven required chains', () => {
+  it('covers exactly the eight required chains', () => {
     expect(Object.keys(CHAINS).sort()).toEqual(Object.keys(EXPECTED).sort())
   })
 

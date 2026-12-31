@@ -131,7 +131,7 @@ larger frozen fixtures in `payload.test.ts` and `payload-v2.test.ts`.
 
 ## Supported chains
 
-All seven chains resolve through `app.safe.global` (verified against the Safe
+All eight chains resolve through `app.safe.global` (verified against the Safe
 config API, `safe-config.safe.global/api/v1/chains/`):
 
 | chain     | chainId | shortName   | native symbol |
@@ -143,6 +143,7 @@ config API, `safe-config.safe.global/api/v1/chains/`):
 | bnb       | 56      | `bnb`       | BNB            |
 | robinhood | 4663    | `robinhood` | ETH            |
 | arc       | 5042    | `arc`       | USDC           |
+| ink       | 57073   | `ink`       | ETH            |
 
 Note the native symbols that don't match the obvious guess: Arbitrum reports
 `AETH`, not `ETH`; Gnosis reports `XDAI`; Arc's native gas token is USDC,
@@ -188,7 +189,7 @@ riding right up to it.
 The first time this app is opened on a given chain, in a given browser, Safe
 shows a one-time third-party-app disclaimer ("I understand the risks..."). This
 is stored in `localStorage` per chain + origin, so it's a one-time click per
-chain per browser (6 clicks total across all chains) — not a bug, just Safe's
+chain per browser (8 clicks total across all chains) — not a bug, just Safe's
 normal behavior for any non-default Safe App.
 
 ## Theme (dark mode inside Safe{Wallet})

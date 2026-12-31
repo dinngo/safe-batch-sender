@@ -104,6 +104,37 @@ describe('tools/make-link.mjs (Node compatibility smoke test)', () => {
     expect(decoded.value.v).toBe(2)
   })
 
+  it('builds the same Ink link from the shortName and from the chainId', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'make-link-test-'))
+    const rowsPath = join(dir, 'rows.json')
+    writeFileSync(rowsPath, JSON.stringify([[A1, '1']]))
+
+    const build = (chain: string) =>
+      execFileSync(
+        process.execPath,
+        ['tools/make-link.mjs', '--chain', chain, '--safe', SAFE, '--label', 'TEST ONLY', rowsPath],
+        { encoding: 'utf8', cwd: process.cwd() },
+      ).trim()
+
+    const output = build('ink')
+    expect(build('57073')).toBe(output)
+
+    const params = new URL(output).searchParams
+    expect(params.get('safe')).toBe(`ink:${SAFE}`)
+    const appUrl = params.get('appUrl')
+    if (!appUrl) throw new Error('make-link.mjs output had no appUrl param')
+    const decoded = decodePayload(new URL(appUrl).hash)
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) throw new Error('expected ok')
+    expect(decoded.value).toEqual({
+      v: 2,
+      chainId: '57073',
+      safe: SAFE,
+      label: 'TEST ONLY',
+      txs: [{ to: A1, amountWei: '1' }],
+    })
+  })
+
   it('rejects a malformed row on the default format instead of printing a link', () => {
     const dir = mkdtempSync(join(tmpdir(), 'make-link-test-'))
     const rowsPath = join(dir, 'rows.json')

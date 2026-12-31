@@ -1,6 +1,7 @@
 /**
- * Static fallback table for the seven supported chains, pinned from
- * https://safe-config.safe.global/api/v1/chains/ (Arc re-checked 2026-09-15).
+ * Static fallback table for the eight supported chains, pinned from
+ * https://safe-config.safe.global/api/v1/chains/ (Arc re-checked 2026-09-15,
+ * Ink added 2026-12-31).
  *
  * This is ONLY for the non-iframe read-only preview. Inside the Safe iframe,
  * `sdk.safe.getChainInfo().nativeCurrency` is the source of truth — the running
@@ -23,6 +24,7 @@ export const CHAINS: Record<string, ChainInfo> = {
   // Arc's native gas token is USDC; Safe's config reports it with 18 decimals,
   // not the 6 of the USDC ERC-20 most chains carry.
   '5042': { chainId: '5042', shortName: 'arc', nativeSymbol: 'USDC', nativeDecimals: 18 },
+  '57073': { chainId: '57073', shortName: 'ink', nativeSymbol: 'ETH', nativeDecimals: 18 },
 }
 
 export function getChainInfo(chainId: string): ChainInfo | undefined {

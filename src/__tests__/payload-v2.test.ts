@@ -151,7 +151,7 @@ describe('MAX_TXS boundary (encode + decode round trip)', () => {
 })
 
 describe('round-trip property: chainId x amount width', () => {
-  const CHAIN_IDS = ['1', '56', '100', '4663', '8453', '42161']
+  const CHAIN_IDS = ['1', '56', '100', '4663', '5042', '8453', '42161', '57073']
   const AMOUNT_WIDTHS = [1, 7, 32] as const
 
   function amountForWidth(width: number): string {
